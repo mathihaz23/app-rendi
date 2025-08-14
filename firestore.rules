@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userRole(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.rol;
+    }
+
+    function isContabilidad() {
+      return isSignedIn() && userRole(request.auth.uid) == 'contabilidad';
+    }
+
+    function isJefe() {
+      return isSignedIn() && userRole(request.auth.uid) == 'jefe';
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Usuarios
+    match /users/{uid} {
+      // Lectura: propio perfil o contabilidad
+      allow read: if isSelf(uid) || isContabilidad();
+
+      // Creación: el propio usuario (al registrarse)
+      allow create: if isSelf(uid);
+
+      // Actualización:
+      // - El propio usuario puede actualizar sus campos excepto 'rol'
+      // - Contabilidad puede actualizar cualquier campo, incluido 'rol'
+      allow update: if
+        (isSelf(uid) && !(('rol' in request.resource.data) && request.resource.data.rol != resource.data.rol))
+        || isContabilidad();
+    }
+
+    // Códigos de rol (solo administración)
+    match /roleCodes/{code} {
+      allow read, write: if isContabilidad();
+    }
+
+    // Rendiciones
+    match /rendiciones/{rid} {
+      // Crear: autenticado y dueño es el que crea
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+
+      // Leer:
+      // - Dueño puede leer su rendición
+      // - Jefe puede leer rendiciones "En revisión" (filtro mínimo)
+      // - Contabilidad puede leer todas
+      allow read: if
+        (isSignedIn() && resource.data.userId == request.auth.uid)
+        || isContabilidad()
+        || (isJefe() && resource.data.estado == "En revisión");
+
+      // Actualizar:
+      // - Dueño puede editar mientras está "En revisión"
+      // - Jefe puede aprobar/rechazar
+      // - Contabilidad puede marcar pagado y ajustar respaldos
+      allow update: if
+        (isSignedIn() && resource.data.userId == request.auth.uid && resource.data.estado == "En revisión")
+        || isJefe()
+        || isContabilidad();
+    }
+  }
+}

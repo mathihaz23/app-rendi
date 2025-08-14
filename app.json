@@ -20,10 +20,19 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "softwareKeyboardLayoutMode": "resize"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
+    "plugins": ["expo-notifications"],
+    "extra": {
+      "firebase": {
+        "apiKey": "AIzaSyCJs_Y-alSBJ04E1pyYFeGuh2VGjG_8uEc",
+        "authDomain": "rendiciones-app.firebaseapp.com",
+        "projectId": "rendiciones-app",
+        "storageBucket": "rendiciones-app.appspot.com",
+        "messagingSenderId": "648621563688",
+        "appId": "1:648621563688:web:abc123def4567890"
+      }
     }
   }
 }
