@@ -1,4 +1,25 @@
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+
+/**
+ * deleteFileFromUrl(storage, url)
+ * Deletes a file from Firebase Storage using its download URL.
+ */
+export async function deleteFileFromUrl(storage, url) {
+  if (!url) return;
+  try {
+    // Create a reference to the file to delete
+    const fileRef = ref(storage, url);
+    // Delete the file
+    await deleteObject(fileRef);
+  } catch (error) {
+    if (error.code === 'storage/object-not-found') {
+      console.log('File to delete was not found, skipping.');
+    } else {
+      console.error('Error deleting file from storage:', error);
+      // No relanzar para no detener el flujo principal (ej: borrado de documento)
+    }
+  }
+}
 
 /**
  * uploadUri(storage, uri, path)

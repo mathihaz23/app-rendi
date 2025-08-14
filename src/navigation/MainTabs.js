@@ -51,14 +51,6 @@ export default function MainTabs() {
         }}
       />
 
-      {role === 'empleado' && (
-        <Tab.Screen
-          name="Nueva"
-          component={CreateRendicionScreen}
-          options={{ title: 'Nueva' }}
-        />
-      )}
-
       {role === 'contabilidad' && (
         <Tab.Screen
           name="AdminUsers"

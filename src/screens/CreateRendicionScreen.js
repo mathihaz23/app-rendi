@@ -22,6 +22,7 @@ import { uploadUri } from '../utils/storage';
 const CreateRendicionScreen = ({ navigation }) => {
   const [nombreRendicion, setNombreRendicion] = useState('');
   const [descripcion, setDescripcion] = useState('');
+  const [montoTotal, setMontoTotal] = useState('');
   const [tipoGasto, setTipoGasto] = useState('');
   const [tipoDocumento, setTipoDocumento] = useState('Boleta'); // 'Boleta' | 'Factura'
   const [fechaGasto, setFechaGasto] = useState(new Date());
@@ -33,8 +34,15 @@ const CreateRendicionScreen = ({ navigation }) => {
 
   useEffect(() => {
     (async () => {
-      const { status } = await Camera.requestCameraPermissionsAsync();
-      setHasCameraPermission(status === 'granted');
+      const cameraStatus = await Camera.requestCameraPermissionsAsync();
+      setHasCameraPermission(cameraStatus.status === 'granted');
+      const imagePickerStatus = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (imagePickerStatus.status !== 'granted') {
+        Alert.alert(
+          'Permisos requeridos',
+          'Se necesita acceso a la galería de imágenes para poder seleccionar fotos.'
+        );
+      }
     })();
   }, []);
 
@@ -45,6 +53,11 @@ const CreateRendicionScreen = ({ navigation }) => {
   };
 
   const pickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permiso denegado', 'Necesitamos permiso para acceder a tus fotos.');
+      return;
+    }
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
@@ -87,8 +100,8 @@ const CreateRendicionScreen = ({ navigation }) => {
       Alert.alert('Configurar Firebase', 'Agrega tus credenciales en app.json > extra.firebase para habilitar el guardado.');
       return;
     }
-    if (!nombreRendicion || !descripcion || !tipoGasto) {
-      Alert.alert('Error', 'Por favor, completa nombre, descripción y tipo de gasto.');
+    if (!nombreRendicion || !descripcion || !tipoGasto || !montoTotal) {
+      Alert.alert('Error', 'Por favor, completa todos los campos requeridos.');
       return;
     }
     if (tipoDocumento === 'Factura' && !image) {
@@ -128,7 +141,7 @@ const CreateRendicionScreen = ({ navigation }) => {
         tipoGasto,
         tipoDocumento,
         estado: 'En revisión',
-        montoTotal: 0,
+        montoTotal: parseFloat(montoTotal) || 0,
         observacion: descripcion || '',
         urlVoucher: urlVoucher,
         urlBoleta: urlBoleta,
@@ -173,6 +186,16 @@ const CreateRendicionScreen = ({ navigation }) => {
                 placeholder="Tipo de Gasto (ej: Gasolina, Colación)"
                 onChangeText={setTipoGasto}
                 value={tipoGasto}
+                containerStyle={styles.inputContainer}
+                returnKeyType="next"
+                blurOnSubmit
+              />
+
+              <Input
+                placeholder="Monto Total"
+                onChangeText={setMontoTotal}
+                value={montoTotal}
+                keyboardType="numeric"
                 containerStyle={styles.inputContainer}
                 returnKeyType="next"
                 blurOnSubmit

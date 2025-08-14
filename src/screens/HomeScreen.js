@@ -20,9 +20,12 @@ import {
   query,
   updateDoc,
   where,
+  deleteDoc,
 } from 'firebase/firestore';
 import * as Haptics from 'expo-haptics';
 import { showToast } from '../utils/toast';
+import { deleteFileFromUrl } from '../utils/storage';
+import { storage } from '../config/firebase';
 
 const HomeScreen = ({ navigation }) => {
   const { user, role } = useAuth();
@@ -86,6 +89,36 @@ const HomeScreen = ({ navigation }) => {
     }
   };
 
+  const handleDelete = (item) => {
+    Alert.alert(
+      'Confirmar eliminación',
+      '¿Estás seguro de que quieres eliminar esta rendición?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              // Borrar imágenes de Storage
+              if (item.urlBoleta) await deleteFileFromUrl(storage, item.urlBoleta);
+              if (item.urlFactura) await deleteFileFromUrl(storage, item.urlFactura);
+              if (item.urlVoucher) await deleteFileFromUrl(storage, item.urlVoucher);
+
+              // Borrar documento de Firestore
+              await deleteDoc(doc(db, 'rendiciones', item.id));
+
+              showToast('success', 'Eliminado', 'La rendición ha sido eliminada.');
+            } catch (error) {
+              console.error('Error eliminando rendicion', error);
+              showToast('danger', 'Error', 'No se pudo eliminar la rendición.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const markPaid = async (id) => {
     try {
       await updateDoc(doc(db, 'rendiciones', id), { estado: 'Pagado' });
@@ -129,6 +162,23 @@ const HomeScreen = ({ navigation }) => {
           {`Estado: ${item.estado ?? '-'}  |  Monto: $${Number(item.montoTotal || 0).toFixed(2)}`}
         </ListItem.Subtitle>
       </ListItem.Content>
+
+      {role === 'empleado' && (item.estado === 'En revisión' || item.estado === 'Rechazado') && (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button
+            title="Editar"
+            type="outline"
+            onPress={() => navigation.navigate('EditRendicion', { rendicionId: item.id })}
+          />
+          <Button
+            title="Eliminar"
+            type="outline"
+            onPress={() => handleDelete(item)}
+            buttonStyle={{ borderColor: '#dc3545' }}
+            titleStyle={{ color: '#dc3545' }}
+          />
+        </View>
+      )}
 
       {role === 'jefe' && item.estado === 'En revisión' && (
         <View style={{ flexDirection: 'row', gap: 8 }}>

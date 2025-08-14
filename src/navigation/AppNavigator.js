@@ -8,6 +8,7 @@ import RegisterScreen from '../screens/RegisterScreen';
 import AdminUsersScreen from '../screens/AdminUsersScreen';
 import MainTabs from './MainTabs';
 import { useAuth } from '../hooks/AuthContext';
+import EditRendicionScreen from '../screens/EditRendicionScreen';
 
 const Stack = createStackNavigator();
 
@@ -34,11 +35,23 @@ const AppNavigator = () => {
   return (
     <Stack.Navigator>
       {user ? (
-        <Stack.Screen
-          name="Main"
-          component={MainTabs}
-          options={{ headerShown: false }}
-        />
+        <>
+          <Stack.Screen
+            name="Main"
+            component={MainTabs}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="CreateRendicion"
+            component={CreateRendicionScreen}
+            options={{ title: 'Nueva Rendición' }}
+          />
+          <Stack.Screen
+            name="EditRendicion"
+            component={EditRendicionScreen}
+            options={{ title: 'Editar Rendición' }}
+          />
+        </>
       ) : (
         <>
           <Stack.Screen
